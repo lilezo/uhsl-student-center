@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>UH Sugar Land Student Center | Home</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -30,14 +31,19 @@
     <!-- Remotely hosted multimedia integration -->
     <section class="media-section">
       <h3>Campus & Student Life Preview</h3>
-      <div class="video-wrapper">
-        <iframe 
-          src="https://www.youtube.com/embed/rNZgb30ELr0" 
-          title="University of Houston Campus Tour" 
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+      <div class="video-wrapper" id="uh-video-wrapper">
+        <iframe
+          id="uh-video-iframe"
+          src="https://www.youtube.com/embed/rNZgb30ELr0"
+          title="Why UH? - The College Tour at UH"
+          referrerpolicy="strict-origin-when-cross-origin"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           allowfullscreen>
         </iframe>
       </div>
+      <p class="video-caption" id="video-status-note">
+        Having trouble playing the video? <a href="https://www.youtube.com/watch?v=rNZgb30ELr0" target="_blank" rel="noopener noreferrer">Watch directly on YouTube</a>.
+      </p>
     </section>
 
     <section class="content-grid">
@@ -76,5 +82,6 @@
   </footer>
 
   <script src="js/nav.js"></script>
+  <script src="js/video.js"></script>
 </body>
 </html>

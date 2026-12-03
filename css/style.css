@@ -202,6 +202,91 @@ main {
   border: 0;
 }
 
+.video-caption {
+  margin-top: 0.85rem;
+  font-size: 0.9rem;
+  color: var(--uh-gray);
+}
+
+.video-caption a {
+  color: var(--uh-red);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.video-caption a:hover {
+  text-decoration: underline;
+}
+
+.video-fallback-card {
+  position: absolute;
+  inset: 0;
+  display: block;
+  text-decoration: none;
+  background-color: var(--uh-slate);
+  overflow: hidden;
+}
+
+.video-fallback-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+  opacity: 0.88;
+}
+
+.video-fallback-card:hover img {
+  transform: scale(1.02);
+  opacity: 0.72;
+}
+
+.video-play-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: linear-gradient(to top, rgba(12, 35, 64, 0.75), rgba(12, 35, 64, 0.25));
+  color: var(--uh-white);
+  text-align: center;
+  padding: 1rem;
+}
+
+.video-play-button {
+  width: 72px;
+  height: 50px;
+  background-color: var(--uh-red);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.video-fallback-card:hover .video-play-button {
+  background-color: var(--uh-red-dark);
+  transform: scale(1.06);
+}
+
+.video-play-triangle {
+  width: 0;
+  height: 0;
+  margin-left: 4px;
+  border-style: solid;
+  border-width: 10px 0 10px 18px;
+  border-color: transparent transparent transparent var(--uh-white);
+}
+
+.video-play-label {
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
 .form-card {
   max-width: 800px;
   margin: 0 auto 2.5rem auto;

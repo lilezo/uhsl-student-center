@@ -5,130 +5,166 @@ document.addEventListener('DOMContentLoaded', () => {
   const tbody = document.getElementById('reservations-tbody');
   const resetScheduleBtn = document.getElementById('reset-schedule-btn');
 
-  // Room catalog
   const ROOMS = {
-    'room-101': 'Cougar Quiet Study Room A (Cap: 4)',
-    'room-102': 'Collaborative Tech Lab B (Cap: 8)',
-    'room-201': 'Executive Conference Room (Cap: 12)',
-    'room-205': 'Multipurpose Student Org Hall (Cap: 30)',
-    'room-210': 'Esports & Digital Media Lounge (Cap: 10)'
+    'room-101': 'Cougar Quiet Study Room A',
+    'room-102': 'Collaborative Tech Lab B',
+    'room-201': 'Executive Conference Room',
+    'room-205': 'Multipurpose Student Org Hall',
+    'room-210': 'Esports & Digital Media Lounge'
   };
 
-  // Seed sample bookings for realistic testing
-  const DEFAULT_BOOKINGS = [
-    {
-      confirmationId: 'CONF-8821',
-      fullName: 'Jane Doe',
-      cougarNetEmail: 'jdoe@cougarnet.uh.edu',
-      peopleSoftId: '1234567',
-      roomId: 'room-101',
-      roomName: 'Cougar Quiet Study Room A (Cap: 4)',
-      reservationDate: '2026-11-20',
-      timeSlot: '10:00 AM - 12:00 PM',
-      purpose: 'Senior Project Study Group'
-    },
-    {
-      confirmationId: 'CONF-5412',
-      fullName: 'Marcus Vance',
-      cougarNetEmail: 'mvance@uh.edu',
-      peopleSoftId: '7654321',
-      roomId: 'room-102',
-      roomName: 'Collaborative Tech Lab B (Cap: 8)',
-      reservationDate: '2026-11-22',
-      timeSlot: '02:00 PM - 04:00 PM',
-      purpose: 'CIS 2336 Group Coding Sprint'
-    }
-  ];
+  /** Formats a Date as YYYY-MM-DD in local time so date limits match the user's calendar day. */
+  function formatLocalDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function getLocalTodayDate() {
+    return formatLocalDate(new Date());
+  }
+
+  function getFutureDateString(daysAhead) {
+    const date = new Date();
+    date.setDate(date.getDate() + daysAhead);
+    return formatLocalDate(date);
+  }
+
+  function createDefaultBookings() {
+    return [
+      {
+        confirmationId: 'CONF-8821',
+        fullName: 'Jane Doe',
+        cougarNetEmail: 'jdoe@cougarnet.uh.edu',
+        peopleSoftId: '1234567',
+        roomId: 'room-101',
+        roomName: ROOMS['room-101'],
+        reservationDate: getFutureDateString(3),
+        timeSlot: '10:00 AM - 12:00 PM',
+        purpose: 'Senior Project Study Group'
+      },
+      {
+        confirmationId: 'CONF-5412',
+        fullName: 'Marcus Vance',
+        cougarNetEmail: 'mvance@uh.edu',
+        peopleSoftId: '7654321',
+        roomId: 'room-102',
+        roomName: ROOMS['room-102'],
+        reservationDate: getFutureDateString(5),
+        timeSlot: '02:00 PM - 04:00 PM',
+        purpose: 'CIS 2336 Group Coding Sprint'
+      }
+    ];
+  }
 
   const STORAGE_KEY = 'uhsl_room_bookings';
+  let memoryBookings = createDefaultBookings();
 
-  // Retrieve bookings from localStorage or fallback to defaults
   function getBookings() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          memoryBookings = parsed;
+          return parsed;
+        }
       }
-    } catch (e) {
-      console.warn('localStorage not accessible, using in-memory defaults:', e);
+    } catch (err) {
+      // Fallback to session in-memory storage if localStorage is restricted
     }
-    return [...DEFAULT_BOOKINGS];
+    return [...memoryBookings];
   }
 
-  // Save bookings to localStorage
   function saveBookings(bookings) {
+    memoryBookings = [...bookings];
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
-    } catch (e) {
-      console.warn('Unable to persist to localStorage:', e);
+    } catch (err) {
+      // Continue using memoryBookings when localStorage cannot persist
     }
   }
 
-  // Render reservations table
-  function renderBookingsTable() {
+  function generateConfirmationId(existingBookings) {
+    let id;
+    do {
+      id = 'CONF-' + Math.floor(1000 + Math.random() * 9000);
+    } while (existingBookings.some(b => b.confirmationId === id));
+    return id;
+  }
+
+  function renderReservationsTable() {
     if (!tbody) return;
     const bookings = getBookings();
     tbody.innerHTML = '';
 
     if (bookings.length === 0) {
       const tr = document.createElement('tr');
-      tr.innerHTML = '<td colspan="6" style="text-align: center; color: var(--uh-gray); padding: 1.5rem;">No active reservations recorded.</td>';
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.style.textAlign = 'center';
+      td.style.color = 'var(--uh-gray)';
+      td.style.padding = '1.5rem';
+      td.textContent = 'No active reservations recorded.';
+      tr.appendChild(td);
       tbody.appendChild(tr);
       return;
     }
 
-    bookings.forEach(b => {
+    bookings.forEach(booking => {
       const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong>${b.confirmationId}</strong></td>
-        <td>${b.roomName || ROOMS[b.roomId] || b.roomId}</td>
-        <td>${b.reservationDate}</td>
-        <td>${b.timeSlot}</td>
-        <td>${escapeHtml(b.fullName)}</td>
-        <td><span class="status-badge">Confirmed</span></td>
-      `;
+
+      const confTd = document.createElement('td');
+      const strong = document.createElement('strong');
+      strong.textContent = booking.confirmationId;
+      confTd.appendChild(strong);
+
+      const roomTd = document.createElement('td');
+      roomTd.textContent = booking.roomName || ROOMS[booking.roomId] || booking.roomId;
+
+      const dateTd = document.createElement('td');
+      dateTd.textContent = booking.reservationDate;
+
+      const slotTd = document.createElement('td');
+      slotTd.textContent = booking.timeSlot;
+
+      const nameTd = document.createElement('td');
+      nameTd.textContent = booking.fullName;
+
+      const statusTd = document.createElement('td');
+      const badge = document.createElement('span');
+      badge.className = 'status-badge';
+      badge.textContent = 'Confirmed';
+      statusTd.appendChild(badge);
+
+      tr.append(confTd, roomTd, dateTd, slotTd, nameTd, statusTd);
       tbody.appendChild(tr);
     });
   }
 
-  function escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/[&<>'"]/g, tag => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      "'": '&#39;',
-      '"': '&quot;'
-    }[tag] || tag));
-  }
-
-  // Set minimum date to today
   function setMinDate() {
     if (dateInput) {
-      const today = new Date().toISOString().split('T')[0];
-      dateInput.min = today;
+      dateInput.min = getLocalTodayDate();
     }
   }
 
   setMinDate();
-  renderBookingsTable();
+  renderReservationsTable();
 
-  // Reset Schedule button handler
   if (resetScheduleBtn) {
     resetScheduleBtn.addEventListener('click', () => {
       if (confirm('Reset reservation schedule to default sample data?')) {
-        saveBookings(DEFAULT_BOOKINGS);
-        renderBookingsTable();
+        saveBookings(createDefaultBookings());
+        renderReservationsTable();
         showAlert('Schedule reset to default sample bookings.', 'success');
       }
     });
   }
 
-  // Form submission handler
   if (bookingForm) {
     bookingForm.addEventListener('submit', (e) => {
       e.preventDefault();
-
       hideAlert();
 
       const fullName = document.getElementById('fullName').value.trim();
@@ -139,7 +175,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const timeSlot = document.getElementById('timeSlot').value;
       const purpose = document.getElementById('purpose').value.trim();
 
-      // Field Validations
       if (!fullName) {
         showAlert('Please enter your full name.', 'error');
         return;
@@ -147,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const emailRegex = /^[a-zA-Z0-9._%+-]+@(cougarnet\.)?uh\.edu$/i;
       if (!emailRegex.test(cougarNetEmail)) {
-        showAlert('A valid UH or CougarNet email address is required (@uh.edu or @cougarnet.uh.edu).', 'error');
+        showAlert('CougarNet email must end in @cougarnet.uh.edu or @uh.edu.', 'error');
         return;
       }
 
@@ -163,25 +198,23 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (!reservationDate) {
-        showAlert('Please select a valid reservation date.', 'error');
+        showAlert('Please choose a valid reservation date.', 'error');
         return;
       }
 
-      const today = new Date().toISOString().split('T')[0];
-      if (reservationDate < today) {
+      if (reservationDate < getLocalTodayDate()) {
         showAlert('Reservation date cannot be in the past.', 'error');
         return;
       }
 
       if (!timeSlot) {
-        showAlert('Please select a reservation time slot.', 'error');
+        showAlert('Please select a reservation time block.', 'error');
         return;
       }
 
       const currentBookings = getBookings();
 
-      // Check for scheduling conflict (double-booking)
-      const conflict = currentBookings.find(b => 
+      const conflict = currentBookings.find(b =>
         b.roomId === roomId &&
         b.reservationDate === reservationDate &&
         b.timeSlot === timeSlot
@@ -189,17 +222,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (conflict) {
         showAlert(
-          `Scheduling Conflict: ${ROOMS[roomId]} is already reserved for ${timeSlot} on ${reservationDate}. Please select another time or room.`,
+          `Scheduling conflict: ${ROOMS[roomId]} is already reserved for ${timeSlot} on ${reservationDate}. Please select another time or room.`,
           'error'
         );
         return;
       }
 
-      // Generate unique confirmation ID
-      const confirmationId = 'CONF-' + Math.floor(1000 + Math.random() * 9000);
-
       const newBooking = {
-        confirmationId,
+        confirmationId: generateConfirmationId(currentBookings),
         fullName,
         cougarNetEmail,
         peopleSoftId,
@@ -207,23 +237,18 @@ document.addEventListener('DOMContentLoaded', () => {
         roomName: ROOMS[roomId],
         reservationDate,
         timeSlot,
-        purpose: purpose || 'General Use / Study'
+        purpose: purpose || 'General Use'
       };
 
-      // Add to bookings list & persist
       currentBookings.push(newBooking);
       saveBookings(currentBookings);
+      renderReservationsTable();
 
-      // Update UI table
-      renderBookingsTable();
-
-      // Show confirmation
       showAlert(
-        `Reservation Confirmed! Your confirmation code is ${newBooking.confirmationId} for ${newBooking.roomName} on ${newBooking.reservationDate} (${newBooking.timeSlot}).`,
+        `Reservation Confirmed! Confirmation ID: ${newBooking.confirmationId} for ${newBooking.roomName} on ${newBooking.reservationDate} (${newBooking.timeSlot}).`,
         'success'
       );
 
-      // Reset form
       bookingForm.reset();
       setMinDate();
     });
